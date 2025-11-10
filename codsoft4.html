@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tasks</title>
+<style>
+:root{--p:#8b5cf6;--q:#22c1c3;--ink:#0f172a;--mut:#6b7280}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;background:linear-gradient(135deg,#7c4ef3,#6dd5ed) fixed;color:var(--ink)}
+.wrap{max-width:420px;margin:40px auto;padding:16px}
+.phone{background:#f7fafc;border-radius:28px;box-shadow:0 26px 70px rgba(0,0,0,.35);overflow:hidden;padding:16px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.hi{margin:0;font-weight:800;font-size:18px}
+.sub{color:var(--mut);font-size:12px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:18px;box-shadow:0 10px 24px rgba(2,6,23,.06)}
+form{display:grid;gap:8px;padding:12px}
+input,select{width:100%;padding:10px;border:1px solid #e5e7eb;border-radius:14px}
+input:focus,select:focus{outline:none;border-color:#38bdf8;box-shadow:0 0 0 2px #bae6fd}
+.row{display:grid;gap:8px;grid-template-columns:1fr 1fr}
+.btn{border:0;border-radius:999px;padding:10px 14px;font-weight:700;color:#fff;background:linear-gradient(135deg,#0ea5e9,#10b981);cursor:pointer}
+.alt{background:#fff;color:var(--ink);border:1px solid #e5e7eb}
+.list{padding:10px}
+.empty{padding:16px;text-align:center;color:var(--mut)}
+.item{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:12px;box-shadow:0 8px 16px rgba(2,6,23,.06)}
+.item+.item{margin-top:8px}
+.item.done{opacity:.85}
+.t{font-weight:800}
+.m{margin-top:2px;font-size:12px;color:var(--mut);display:flex;gap:8px;flex-wrap:wrap}
+.tag{padding:2px 10px;border-radius:999px;border:1px solid #e5e7eb;background:#f1f5f9;font-size:11px}
+.pH{background:#fee2e2;border-color:#fecaca}
+.pM{background:#fef3c7;border-color:#fde68a}
+.pL{background:#d1fae5;border-color:#a7f3d0}
+.chk{width:18px;height:18px;accent-color:#10b981}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="phone">
+    <div class="top">
+      <div>
+        <p class="hi">Hello</p>
+        <p class="sub">Today’s tasks</p>
+      </div>
+      <p class="sub" id="count">0</p>
+    </div>
+
+    <div class="card" style="margin-top:10px">
+      <form id="form">
+        <input id="title" placeholder="Title" required>
+        <div class="row">
+          <select id="prio">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+          </select>
+          <input id="due" type="date">
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button type="button" class="alt" id="cancel" style="display:none">Cancel</button>
+          <button class="btn" id="add">Add</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="list">
+      <div id="list"></div>
+      <div id="empty" class="empty">No tasks</div>
+    </div>
+  </div>
+</div>
+<script>
+const KEY='t.v2';let arr=JSON.parse(localStorage.getItem(KEY)||'[]');
+const $=s=>document.querySelector(s),L=$('#list'),E=$('#empty'),C=$('#count');
+function save(){localStorage.setItem(KEY,JSON.stringify(arr))}
+function rank(p){return p==='high'?'pH':p==='medium'?'pM':'pL'}
+function dateTxt(x){return new Date(x).toLocaleDateString()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]))}
+function render(){C.textContent=arr.length;L.innerHTML='';if(!arr.length){E.style.display='block';return}E.style.display='none';arr.forEach(o=>{const d=document.createElement('div');d.className='item'+(o.done?' done':'');d.dataset.id=o.id;d.innerHTML=`<input class="chk" type="checkbox" ${o.done?'checked':''}><div><div class="t">${esc(o.title)}</div><div class="m"><span class="tag ${rank(o.prio)}">${o.prio}</span>${o.due?`<span class="tag">Due: ${dateTxt(o.due)}</span>`:''}</div></div><div style="display:flex;gap:6px"><button class="alt e">Edit</button><button class="alt r">Delete</button></div>`;L.appendChild(d)})}
+function add(x){arr.unshift({id:crypto.randomUUID(),title:x.title.trim(),prio:x.prio,due:x.due?new Date(x.due).setHours(23,59,59,999):null,done:false});save();render()}
+function upd(id,x){const i=arr.findIndex(t=>t.id===id);if(i<0)return;arr[i]={...arr[i],title:x.title.trim(),prio:x.prio,due:x.due?new Date(x.due).setHours(23,59,59,999):null};save();render()}
+function del(id){arr=arr.filter(t=>t.id!==id);save();render();reset()}
+function tog(id,v){const t=arr.find(x=>x.id===id);if(!t)return;t.done=!!v;save();render()}
+const F=$('#form'),T=$('#title'),P=$('#prio'),D=$('#due'),Add=$('#add'),Cancel=$('#cancel'),Hidden=document.createElement('input');Hidden.type='hidden';Hidden.id='hid';F.appendChild(Hidden);
+F.addEventListener('submit',e=>{e.preventDefault();const v={title:T.value,prio:P.value,due:D.value};if(!v.title.trim())return;const id=Hidden.value;id?upd(id,v):add(v);F.reset();reset()});
+Cancel.addEventListener('click',e=>{e.preventDefault();F.reset();reset()});
+function edit(id){const t=arr.find(x=>x.id===id);if(!t)return;Hidden.value=t.id;T.value=t.title;P.value=t.prio;D.value=t.due?new Date(t.due).toISOString().slice(0,10):'';Add.textContent='Save';Cancel.style.display='inline-block'}
+function reset(){Hidden.value='';Add.textContent='Add';Cancel.style.display='none'}
+L.addEventListener('click',e=>{const p=e.target.closest('.item');if(!p)return;const id=p.dataset.id;if(e.target.classList.contains('e')) edit(id); if(e.target.classList.contains('r')) del(id)});
+L.addEventListener('change',e=>{if(e.target.classList.contains('chk')){const id=e.target.closest('.item').dataset.id;tog(id,e.target.checked)}});
+render()
+</script>
+</body>
+</html>
